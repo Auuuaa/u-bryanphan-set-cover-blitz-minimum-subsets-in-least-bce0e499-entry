@@ -21,7 +21,14 @@ end is never explored twice at the same budget.
 Universes have at most 40 elements, so every set is a Python int bitmask.
 """
 
+import os
 import sys
+
+# Grader I/O: each run reads the sole /input/<id>.in file and writes the
+# answer to /output/<id>.out (stdin/stdout are not used by the grader).
+# Module-level so tests can monkeypatch them to a temporary directory.
+INPUT_DIR = "/input"
+OUTPUT_DIR = "/output"
 
 
 def drop_dominated(masks):
@@ -258,10 +265,15 @@ def solve_one(universe_size, raw_masks):
     return forced + upper
 
 
-def main():
-    data = list(map(int, sys.stdin.buffer.read().split()))
+def solve_bytes(raw):
+    """Parse raw input bytes and return the answer text.
+
+    One integer per line, with a trailing newline when there is at least
+    one answer; empty input yields empty text.
+    """
+    data = list(map(int, raw.split()))
     if not data:
-        return
+        return ""
     pos = 0
     t = data[pos]
     pos += 1
@@ -283,9 +295,30 @@ def main():
             pos += k
             masks.append(mask)
         answers.append(str(solve_one(universe_size, masks)))
-    sys.stdout.write("\n".join(answers))
-    if answers:
-        sys.stdout.write("\n")
+    if not answers:
+        return ""
+    return "\n".join(answers) + "\n"
+
+
+def main():
+    # File mode (the grader): /input holds the run's *.in file(s); each
+    # answer goes to /output/<stem>.out.  Write errors propagate -- in
+    # file mode a swallowed error would silently score zero anyway.
+    if os.path.isdir(INPUT_DIR):
+        names = sorted(n for n in os.listdir(INPUT_DIR)
+                       if n.endswith(".in")
+                       and os.path.isfile(os.path.join(INPUT_DIR, n)))
+        if names:
+            os.makedirs(OUTPUT_DIR, exist_ok=True)
+            for name in names:
+                with open(os.path.join(INPUT_DIR, name), "rb") as fh:
+                    answer = solve_bytes(fh.read())
+                out_path = os.path.join(OUTPUT_DIR, name[:-3] + ".out")
+                with open(out_path, "w", encoding="utf-8") as fh:
+                    fh.write(answer)
+            return
+    # Local/sample mode: stdin -> stdout.
+    sys.stdout.write(solve_bytes(sys.stdin.buffer.read()))
 
 
 if __name__ == "__main__":
